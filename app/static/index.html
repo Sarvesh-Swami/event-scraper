@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event Scrapper :: Hackathon Finder</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<table class="page" width="100%" cellspacing="0" cellpadding="0">
+<tr><td class="banner" colspan="2">
+  <span class="logo">Event Scrapper</span>
+  <span class="tag">Hackathon Finder &mdash; v2.0</span>
+</td></tr>
+<tr><td class="menubar" colspan="2">
+  [ <a href="/">Home</a> ] [ <a href="/docs" target="_blank">API Docs</a> ]
+  [ <a href="#" id="clearCache">Clear Cache</a> ]
+  <span id="browserNote"></span>
+</td></tr>
+<tr>
+<td class="sidebar" valign="top">
+<form id="searchForm" autocomplete="off">
+
+<fieldset>
+  <legend>1. Websites</legend>
+  <div id="siteList" class="sitelist">Loading&hellip;</div>
+  <div class="small">
+    <a href="#" id="selAll">All</a> | <a href="#" id="selNone">None</a> |
+    <a href="#" id="selFast">Fast APIs only</a>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>2. Opportunity types</legend>
+  <div id="kindList">Loading&hellip;</div>
+  <div class="small"><a href="#" id="kindAll">All types</a> | <a href="#" id="kindHack">Hackathons only</a></div>
+</fieldset>
+
+<fieldset>
+  <legend>3. Date</legend>
+  <label><input type="radio" name="date_mode" value="any" checked> Any date</label>
+  <label><input type="radio" name="date_mode" value="day"> On a day</label>
+  <label><input type="radio" name="date_mode" value="range"> Between</label>
+  <div id="dateAny" class="datebox">
+    <label><input type="checkbox" name="hide_ended" checked> Hide events that already ended</label>
+  </div>
+  <div id="dateDay" class="datebox" style="display:none">
+    Day: <input type="date" name="date_on">
+  </div>
+  <div id="dateRange" class="datebox" style="display:none">
+    From: <input type="date" name="date_from"><br>
+    To:&nbsp;&nbsp;&nbsp;&nbsp; <input type="date" name="date_to">
+  </div>
+  <div id="dateMatch" class="datebox" style="display:none">
+    Match: <select name="date_field">
+      <option value="event">Event is running</option>
+      <option value="start">Event starts</option>
+      <option value="deadline">Registration deadline</option>
+    </select>
+  </div>
+  <div class="small">
+    Quick: <a href="#" data-day="0">Today</a> |
+    <a href="#" data-day="1">Tomorrow</a> |
+    <a href="#" data-range="weekend">Weekend</a> |
+    <a href="#" data-range="7">Next 7 days</a> |
+    <a href="#" data-range="30">Next 30 days</a> |
+    <a href="#" data-range="month">This month</a>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>4. Prizes</legend>
+  <label><input type="radio" name="prize" value="any" checked> Any</label>
+  <label><input type="radio" name="prize" value="yes"> Has prizes</label>
+  <label><input type="radio" name="prize" value="no"> No prizes</label>
+  <br>Min. prize (USD): <input type="number" name="min_prize_usd" min="0" step="100" size="8">
+</fieldset>
+
+<fieldset>
+  <legend>5. Organizer <span class="count" id="orgCount"></span></legend>
+  <input type="text" class="find" id="orgFind" placeholder="find organizer&hellip;">
+  <div class="picklist" id="orgList">Loading&hellip;</div>
+  <div class="small">Other: <input type="text" id="orgOther" placeholder="e.g. Zoho, Atlassian" size="20">
+    <a href="#" id="orgClear">clear</a></div>
+</fieldset>
+
+<fieldset>
+  <legend>6. Location <span class="count" id="locCount"></span></legend>
+  <input type="text" class="find" id="locFind" placeholder="find city / state&hellip;">
+  <div class="picklist" id="locList">Loading&hellip;</div>
+  <div class="small">
+    <label><input type="checkbox" name="include_online" checked> Also show online events</label>
+    <a href="#" id="locClear">clear</a>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>7. Keywords &amp; Mode</legend>
+  <table class="form">
+    <tr><td>Keywords:</td><td><input type="text" name="keywords" placeholder="AI, web3, health" size="20"></td></tr>
+    <tr><td>Mode:</td><td>
+      <select name="mode">
+        <option value="any">Any</option><option value="online">Online</option>
+        <option value="offline">In-person</option><option value="hybrid">Hybrid</option>
+      </select></td></tr>
+  </table>
+</fieldset>
+
+<fieldset>
+  <legend>8. Options</legend>
+  <label><input type="checkbox" name="include_unknown" checked> Keep items with unknown date/prize/place</label><br>
+  <label><input type="checkbox" name="free_only"> Free to join only</label><br>
+  <label><input type="checkbox" name="show_dropped"> Also list filtered-out items (with reason)</label><br>
+  <label><input type="checkbox" name="refresh"> Force refresh (skip cache)</label><br>
+  Max per site: <input type="number" name="max_per_site" value="1000" min="1" max="5000" size="5">
+</fieldset>
+
+<div class="buttons">
+  <input type="submit" value="  Search  " id="goBtn">
+  <input type="reset" value="Reset">
+</div>
+</form>
+</td>
+
+<td class="content" valign="top">
+  <div id="progressBox" class="box" style="display:none">
+    <div class="boxtitle">
+      Site Report <span id="overallText"></span>
+      <span class="right" id="runInfo"></span>
+    </div>
+    <div class="overall"><div class="bar"><div class="fill" id="overallFill"></div></div></div>
+    <table class="grid" id="siteTable" width="100%" cellspacing="0">
+      <thead><tr>
+        <th>Site</th><th width="210">Progress</th>
+        <th title="How many events the site itself says exist for this query">Site says</th>
+        <th title="How many we actually downloaded">Fetched</th>
+        <th title="How many are in the results after your filters">Shown</th>
+        <th>Filtered out (why)</th><th>Time</th><th>Notes</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div id="logBox" class="box" style="display:none">
+    <div class="boxtitle">
+      Log <span id="logCount"></span>
+      <span class="right">
+        Site: <select id="logSite"><option value="">All</option></select>
+        <label><input type="checkbox" id="logWarn"> warnings only</label>
+        <label><input type="checkbox" id="logHttp" checked> show requests</label>
+        <label><input type="checkbox" id="logFollow" checked> follow</label>
+        <a href="#" id="logToggle">hide</a> |
+        <a href="#" id="logDownload" target="_blank">full log</a>
+      </span>
+    </div>
+    <pre id="logView" class="logview"></pre>
+  </div>
+
+  <div class="box">
+    <div class="boxtitle">
+      Results <span id="count"></span>
+      <span class="right">
+        Show: <input type="text" id="quickFilter" size="18" placeholder="type to narrow">
+        <input type="button" value="Export CSV" id="csvBtn" disabled>
+      </span>
+    </div>
+    <div id="message" class="message">Choose websites and filters on the left, then press <b>Search</b>.</div>
+    <table class="grid" id="results" width="100%" cellspacing="0" style="display:none">
+      <thead><tr>
+        <th data-k="n">#</th>
+        <th data-k="title">Opportunity</th>
+        <th data-k="kind">Type</th>
+        <th data-k="organizer">Organizer</th>
+        <th data-k="source_name">Site</th>
+        <th data-k="start_date">Dates</th>
+        <th data-k="deadline">Deadline</th>
+        <th data-k="mode">Mode / Place</th>
+        <th data-k="prize_usd">Prize</th>
+        <th data-k="themes">Themes</th>
+        <th data-k="drop_reason" class="dropcol">Filtered out because</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</td>
+</tr>
+<tr><td colspan="2" class="footer">
+  Event Scrapper &copy; 2026 &middot; Data belongs to the listed sites &middot;
+  Logs are saved in the <tt>logs</tt> folder &middot; Best viewed at 1024&times;768 or higher
+</td></tr>
+</table>
+<script src="/static/app.js"></script>
+</body>
+</html>
