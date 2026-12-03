@@ -1,0 +1,7 @@
+# Caddy reverse proxy: automatic HTTPS (Let's Encrypt) in front of the app. Public, no login.
+# Copy to /etc/caddy/Caddyfile on the server, then: sudo systemctl reload caddy
+
+events.sarveshh.me {
+    encode gzip
+    reverse_proxy 127.0.0.1:8000
+}

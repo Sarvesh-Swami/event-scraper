@@ -21,6 +21,11 @@ uvicorn app.main:app --reload --port 8000
 Playwright (headless browser) is only needed for the Homingo page:
 `pip install playwright` then `python -m playwright install chromium`.
 
+## Deployment
+
+Live at <https://events.sarveshh.me> (AWS EC2). Every push to `main` runs the tests and
+deploys automatically. Server setup and troubleshooting: [aws-ec2-deploy-README.md](aws-ec2-deploy-README.md).
+
 ## Using the UI
 
 1. **Websites**: tick the sites to process (grouped; "toggle" ticks a whole group).

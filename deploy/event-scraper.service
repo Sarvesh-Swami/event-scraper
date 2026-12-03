@@ -1,0 +1,19 @@
+# systemd unit for the app. Install on the server with:
+#   sudo cp ~/event-scraper/deploy/event-scraper.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now event-scraper
+# Paths assume Amazon Linux (user ec2-user). On Ubuntu replace ec2-user with ubuntu.
+
+[Unit]
+Description=Event Scrapper (FastAPI)
+After=network.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/home/ec2-user/event-scraper
+EnvironmentFile=-/etc/event-scraper.env
+ExecStart=/home/ec2-user/event-scraper/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
